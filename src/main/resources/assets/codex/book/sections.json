@@ -118,5 +118,11 @@
     "title": "codex.section.more",
     "icon": "minecraft:compass",
     "color": "88B8CC"
+  },
+  "family": {
+    "order": -100,
+    "title": "codex.section.family",
+    "icon": "minecraft:book",
+    "color": "#74C5AA"
   }
 }
