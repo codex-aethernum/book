@@ -517,6 +517,8 @@ public final class CodexScreen extends Screen {
         g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
         int dy = y + 8 - detailScroll;
         dy += Draw.wrapped(g, font, tr(chapter.title), x + 8, dy, w - 16, Theme.ACCENT) + 8;
+        if (!chapter.sectionId.equals("family"))
+            dy += Draw.wrapped(g, font, tr("codex.family.legacy"), x + 8, dy, w - 16, Theme.ACCENT_DIM) + 8;
         dy += Draw.wrapped(g, font, tr("codex.ui.navigation"), x + 8, dy, w - 16, Theme.TEXT_DIM) + 10;
         dy += Draw.wrapped(g, font, tr("codex.ui.inventory_rules"), x + 8, dy, w - 16, Theme.TEXT_DIM) + 12;
         for (Chapter source : book().chapters()) {
@@ -600,8 +602,24 @@ public final class CodexScreen extends Screen {
         dy += 6;
 
         if (q.optional) dy += Draw.wrapped(g, font, tr("codex.ui.optional"), x + 8, dy, inner, Theme.TEXT_DIM) + 5;
+        if (!chapter.sectionId.equals("family"))
+            dy += Draw.wrapped(g, font, tr("codex.family.legacy"), x + 8, dy, inner, Theme.ACCENT_DIM) + 8;
         dy = renderPrerequisites(g, q, x, dy, inner);
         for (String p : q.text) dy += Draw.wrapped(g, font, tr(p), x + 8, dy, inner, Theme.TEXT) + 9;
+
+        if (!q.recipes.isEmpty()) {
+            dy += Draw.wrapped(g, font, tr("codex.family.recipes"), x + 8, dy, inner, Theme.ACCENT_DIM) + 5;
+            for (String id : q.recipes) {
+                ItemStack stack = Draw.stack(id);
+                Draw.item(g, stack, x + 8, dy, 1f);
+                int rowHeight = Math.max(20, Draw.wrapped(g, font, stack.getHoverName().getString(),
+                        x + 30, dy + 3, inner - 24, Theme.TEXT) + 5);
+                hits.add(new Hit(x + 8, dy, inner, rowHeight,
+                        () -> Jei.showRecipe(stack), () -> Jei.showUsage(stack)));
+                hoverHits.add(new HoverHit(x + 8, dy, inner, rowHeight, stack, null));
+                dy += rowHeight;
+            }
+        }
 
         if (!q.tasks.isEmpty()) {
             dy += 2;
