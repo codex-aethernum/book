@@ -453,3 +453,21 @@ UI_EN.update({
 
 UI_RU['codex.ui.inventory_rules'] = 'Обычные предметные цели запоминают наибольший запас каждого предмета, замеченный в инвентаре. Разные предметы можно показать по очереди; уже учтённую машину снимать не нужно. Для количества больше одного соберите нужный запас одного предмета вместе. Цели «Сдать» требуют все указанные ресурсы при сдаче и забирают их.'
 UI_EN['codex.ui.inventory_rules'] = 'Ordinary item goals remember the largest inventory quantity seen for each item. Different items can be shown separately; recorded machinery need not be dismantled. For counts above one, gather the required quantity of that item together. Turn-in goals require all listed supplies at claim time and consume them.'
+
+# Family introduction; historical chapter translations remain unchanged.
+SECTIONS_RU["family"] = "Семейный проводник"
+SECTIONS_EN["family"] = "Family guide"
+UI_RU.update({
+    "codex.family.open": "Семейный проводник",
+    "codex.family.recipes": "Предметы и рецепты",
+    "codex.family.legacy": "Атлас прошлой редакции. Часть модов и способов получения может отсутствовать в семейной сборке. Актуальное начало — в семейном проводнике.",
+    "codex.welcome.purpose": "Выбери занятие: исследовать и сражаться, строить и автоматизировать, заниматься магией, фермой или кухней.",
+    "codex.welcome.promise": "Восемь коротких разделов доступны сразу. Старый атлас сохранён отдельно; он не задаёт обязательные десять эр.",
+})
+UI_EN.update({
+    "codex.family.open": "Family guide",
+    "codex.family.recipes": "Items and recipes",
+    "codex.family.legacy": "Previous edition atlas. Some mods and acquisition methods may be absent from the family pack. Start with the family guide for current instructions.",
+    "codex.welcome.purpose": "Choose what to do: explore and fight, build and automate, learn magic, farm or cook.",
+    "codex.welcome.promise": "Eight short sections are available immediately. The older atlas is preserved separately; it does not impose ten mandatory ages.",
+})
