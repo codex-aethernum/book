@@ -25,7 +25,45 @@ public final class RuntimeRegression {
         networkBoundsAndLocalProgress();
         bundledBook();
         orderModes();
-        System.out.println("Runtime regression: 9 сценариев пройдены");
+        familyDefaultsAndReferences();
+        System.out.println("Runtime regression: 10 сценариев пройдены");
+    }
+
+    private static void familyDefaultsAndReferences() throws Exception {
+        var dir = Files.createTempDirectory("codex-family-");
+        var file = dir.resolve("player.json");
+        try {
+            Progress p = new Progress();
+            p.bind(file);
+            check(p.order == Progress.Order.STRICT, "Новый профиль сохраняет исторический режим без дополнительных наград");
+            p.setOrder(Progress.Order.FREE);
+            p.completed.add("legacy/completed");
+            p.pinned.add("legacy/pinned");
+            p.markDirty();
+            p.unbind();
+            p.bind(file);
+            check(p.order == Progress.Order.FREE, "Явный свободный выбор переживает повторный вход");
+            check(p.completed.contains("legacy/completed") && p.pinned.contains("legacy/pinned"), "Старые отметки сохраняются");
+            p.unbind();
+            Files.writeString(file, "{\"completed\":[\"legacy/completed\"]}");
+            p.bind(file);
+            check(p.order == Progress.Order.STRICT, "Старый формат без order не меняет исторический режим");
+            p.unbind();
+        } finally {
+            try (var paths = Files.walk(dir)) {
+                for (var path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(path);
+            }
+        }
+        bundledBook();
+        var family = Book.CLIENT.chapters().stream().filter(c -> c.sectionId.equals("family")).toList();
+        check(family.size() == 8, "Все восемь глав загружаются игровым парсером");
+        Progress strict = new Progress();
+        for (var c : family) for (var q : c.quests) {
+            check(Rules.unlocked(Book.CLIENT, strict, q), "Проводник доступен даже при старом строгом режиме");
+            check(!q.needsClaim() && !q.reward.hasLoot(), "Справочник не выдаёт и не забирает вещи");
+        }
+        var water = Book.CLIENT.quest("family_needs/water");
+        check(water.recipes.contains("toughasnails:water_purifier"), "Ссылки на рецепты переживают загрузку книги");
     }
 
     private static void alternativesAndMaps() {
