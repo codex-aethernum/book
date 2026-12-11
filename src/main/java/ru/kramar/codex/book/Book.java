@@ -103,6 +103,9 @@ public final class Book {
             if (!sections.containsKey(c.sectionId)) throw new IllegalArgumentException("Нет раздела: " + c.sectionId);
             for (Quest q : c.quests) {
                 requireId(q.id);
+                for (String id : q.recipes)
+                    if (ResourceLocation.tryParse(id) == null)
+                        throw new IllegalArgumentException("Неверная ссылка на рецепт: " + q.globalId());
                 if (q.reward.xp < 0) throw new IllegalArgumentException("Отрицательный опыт: " + q.globalId());
                 for (Reward.Stack stack : q.reward.items)
                     if (stack.count() <= 0 || ResourceLocation.tryParse(stack.id()) == null)

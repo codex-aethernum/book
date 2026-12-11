@@ -23,13 +23,15 @@ public final class Quest {
     public final List<String> deps;
     public final List<String> anyDeps;
     public final List<String> text;
+    /** References only: never objectives, consumed items or rewards. */
+    public final List<String> recipes;
     public final List<Task> tasks;
     public final Reward reward;
     public final boolean optional;
 
     private Quest(String id, String chapterId, String title, String icon, int x, int y, Shape shape,
                   List<String> deps, List<String> anyDeps, List<String> text, List<Task> tasks, Reward reward,
-                  boolean optional) {
+                  boolean optional, List<String> recipes) {
         this.id = id;
         this.chapterId = chapterId;
         this.title = title;
@@ -43,6 +45,7 @@ public final class Quest {
         this.tasks = List.copyOf(tasks);
         this.reward = reward;
         this.optional = optional;
+        this.recipes = List.copyOf(recipes);
     }
 
     public String globalId() {
@@ -86,7 +89,7 @@ public final class Quest {
             }
         }
         boolean optional = o.has("optional") && o.get("optional").getAsBoolean();
-        return new Quest(id, chapterId, title, icon, x, y, shape, deps, strings(o.get("any_deps")), text, tasks, reward, optional);
+        return new Quest(id, chapterId, title, icon, x, y, shape, deps, strings(o.get("any_deps")), text, tasks, reward, optional, strings(o.get("recipes")));
     }
 
     private static List<String> strings(JsonElement e) {
