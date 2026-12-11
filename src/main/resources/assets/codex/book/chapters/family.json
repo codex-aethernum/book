@@ -1,0 +1,578 @@
+[
+ {
+  "id": "family_start",
+  "section": "family",
+  "map": "family_start",
+  "order": 0,
+  "title": "codex.chapter.family_start.title",
+  "icon": "minecraft:crafting_table",
+  "intro": [],
+  "quests": [
+   {
+    "id": "shelter",
+    "title": "codex.quest.family_start.shelter.title",
+    "icon": "minecraft:white_bed",
+    "x": 0,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_start.shelter.text.0",
+     "codex.quest.family_start.shelter.text.1"
+    ],
+    "recipes": [
+     "minecraft:white_bed",
+     "minecraft:furnace"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "kit",
+    "title": "codex.quest.family_start.kit.title",
+    "icon": "minecraft:iron_pickaxe",
+    "x": 3,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_start.kit.text.0",
+     "codex.quest.family_start.kit.text.1"
+    ],
+    "recipes": [
+     "minecraft:torch",
+     "toughasnails:water_purifier"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "choose",
+    "title": "codex.quest.family_start.choose.title",
+    "icon": "minecraft:compass",
+    "x": 6,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_start.choose.text.0",
+     "codex.quest.family_start.choose.text.1"
+    ],
+    "recipes": [],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "family_needs",
+  "section": "family",
+  "map": "family_needs",
+  "order": 1,
+  "title": "codex.chapter.family_needs.title",
+  "icon": "minecraft:bread",
+  "intro": [],
+  "quests": [
+   {
+    "id": "food",
+    "title": "codex.quest.family_needs.food.title",
+    "icon": "minecraft:bread",
+    "x": 0,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_needs.food.text.0",
+     "codex.quest.family_needs.food.text.1"
+    ],
+    "recipes": [
+     "minecraft:bread",
+     "minecraft:baked_potato"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "expiry",
+    "title": "codex.quest.family_needs.expiry.title",
+    "icon": "minecraft:apple",
+    "x": 3,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_needs.expiry.text.0",
+     "codex.quest.family_needs.expiry.text.1"
+    ],
+    "recipes": [],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "water",
+    "title": "codex.quest.family_needs.water.title",
+    "icon": "toughasnails:water_purifier",
+    "x": 6,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_needs.water.text.0",
+     "codex.quest.family_needs.water.text.1",
+     "codex.quest.family_needs.water.text.2"
+    ],
+    "recipes": [
+     "toughasnails:water_purifier",
+     "toughasnails:purified_water_bottle",
+     "toughasnails:empty_leather_canteen"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "family_climate",
+  "section": "family",
+  "map": "family_climate",
+  "order": 2,
+  "title": "codex.chapter.family_climate.title",
+  "icon": "cold_sweat:thermometer",
+  "intro": [],
+  "quests": [
+   {
+    "id": "read",
+    "title": "codex.quest.family_climate.read.title",
+    "icon": "cold_sweat:thermometer",
+    "x": 0,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_climate.read.text.0",
+     "codex.quest.family_climate.read.text.1"
+    ],
+    "recipes": [
+     "cold_sweat:thermometer"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "protection",
+    "title": "codex.quest.family_climate.protection.title",
+    "icon": "cold_sweat:sewing_table",
+    "x": 3,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_climate.protection.text.0",
+     "codex.quest.family_climate.protection.text.1"
+    ],
+    "recipes": [
+     "cold_sweat:waterskin",
+     "cold_sweat:sewing_table"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "home",
+    "title": "codex.quest.family_climate.home.title",
+    "icon": "cold_sweat:boiler",
+    "x": 6,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_climate.home.text.0",
+     "codex.quest.family_climate.home.text.1"
+    ],
+    "recipes": [
+     "cold_sweat:boiler",
+     "cold_sweat:icebox",
+     "cold_sweat:smokestack"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "family_factory",
+  "section": "family",
+  "map": "family_factory",
+  "order": 3,
+  "title": "codex.chapter.family_factory.title",
+  "icon": "create:water_wheel",
+  "intro": [],
+  "quests": [
+   {
+    "id": "rotation",
+    "title": "codex.quest.family_factory.rotation.title",
+    "icon": "create:water_wheel",
+    "x": 0,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_factory.rotation.text.0",
+     "codex.quest.family_factory.rotation.text.1"
+    ],
+    "recipes": [
+     "create:water_wheel",
+     "create:hand_crank",
+     "create:shaft"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "project",
+    "title": "codex.quest.family_factory.project.title",
+    "icon": "create:mechanical_press",
+    "x": 3,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_factory.project.text.0",
+     "codex.quest.family_factory.project.text.1"
+    ],
+    "recipes": [
+     "create:mechanical_press",
+     "create:depot",
+     "immersiveengineering:plate_iron",
+     "create:millstone"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "network",
+    "title": "codex.quest.family_factory.network.title",
+    "icon": "mekanism:metallurgic_infuser",
+    "x": 6,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_factory.network.text.0",
+     "codex.quest.family_factory.network.text.1"
+    ],
+    "recipes": [
+     "mekanism:metallurgic_infuser",
+     "minecraft:hopper"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "family_adventure",
+  "section": "family",
+  "map": "family_adventure",
+  "order": 4,
+  "title": "codex.chapter.family_adventure.title",
+  "icon": "minecraft:shield",
+  "intro": [],
+  "quests": [
+   {
+    "id": "prepare",
+    "title": "codex.quest.family_adventure.prepare.title",
+    "icon": "minecraft:shield",
+    "x": 0,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_adventure.prepare.text.0",
+     "codex.quest.family_adventure.prepare.text.1"
+    ],
+    "recipes": [
+     "minecraft:shield",
+     "minecraft:torch"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "danger",
+    "title": "codex.quest.family_adventure.danger.title",
+    "icon": "minecraft:spyglass",
+    "x": 3,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_adventure.danger.text.0",
+     "codex.quest.family_adventure.danger.text.1"
+    ],
+    "recipes": [],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "recover",
+    "title": "codex.quest.family_adventure.recover.title",
+    "icon": "minecraft:chest",
+    "x": 6,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_adventure.recover.text.0",
+     "codex.quest.family_adventure.recover.text.1",
+     "codex.quest.family_adventure.recover.text.2"
+    ],
+    "recipes": [
+     "minecraft:shulker_box"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "family_craft",
+  "section": "family",
+  "map": "family_craft",
+  "order": 5,
+  "title": "codex.chapter.family_craft.title",
+  "icon": "farmersdelight:cooking_pot",
+  "intro": [],
+  "quests": [
+   {
+    "id": "magic",
+    "title": "codex.quest.family_craft.magic.title",
+    "icon": "ars_nouveau:worn_notebook",
+    "x": 0,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_craft.magic.text.0",
+     "codex.quest.family_craft.magic.text.1"
+    ],
+    "recipes": [
+     "ars_nouveau:worn_notebook",
+     "ars_nouveau:novice_spell_book"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "farm",
+    "title": "codex.quest.family_craft.farm.title",
+    "icon": "minecraft:wheat",
+    "x": 3,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_craft.farm.text.0",
+     "codex.quest.family_craft.farm.text.1"
+    ],
+    "recipes": [
+     "minecraft:wooden_hoe"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "kitchen",
+    "title": "codex.quest.family_craft.kitchen.title",
+    "icon": "farmersdelight:cutting_board",
+    "x": 6,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_craft.kitchen.text.0",
+     "codex.quest.family_craft.kitchen.text.1"
+    ],
+    "recipes": [
+     "farmersdelight:cutting_board",
+     "farmersdelight:cooking_pot"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "family_together",
+  "section": "family",
+  "map": "family_together",
+  "order": 6,
+  "title": "codex.chapter.family_together.title",
+  "icon": "minecraft:chest",
+  "intro": [],
+  "quests": [
+   {
+    "id": "exchange",
+    "title": "codex.quest.family_together.exchange.title",
+    "icon": "minecraft:chest",
+    "x": 0,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_together.exchange.text.0",
+     "codex.quest.family_together.exchange.text.1"
+    ],
+    "recipes": [
+     "minecraft:chest"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "goal",
+    "title": "codex.quest.family_together.goal.title",
+    "icon": "create:millstone",
+    "x": 3,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_together.goal.text.0",
+     "codex.quest.family_together.goal.text.1"
+    ],
+    "recipes": [],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "notes",
+    "title": "codex.quest.family_together.notes.title",
+    "icon": "minecraft:book",
+    "x": 6,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_together.notes.text.0",
+     "codex.quest.family_together.notes.text.1"
+    ],
+    "recipes": [],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "family_controls",
+  "section": "family",
+  "map": "family_controls",
+  "order": 7,
+  "title": "codex.chapter.family_controls.title",
+  "icon": "minecraft:book",
+  "intro": [],
+  "quests": [
+   {
+    "id": "recipes",
+    "title": "codex.quest.family_controls.recipes.title",
+    "icon": "minecraft:crafting_table",
+    "x": 0,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_controls.recipes.text.0",
+     "codex.quest.family_controls.recipes.text.1"
+    ],
+    "recipes": [
+     "minecraft:crafting_table",
+     "create:mechanical_press"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "keys",
+    "title": "codex.quest.family_controls.keys.title",
+    "icon": "minecraft:compass",
+    "x": 3,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_controls.keys.text.0",
+     "codex.quest.family_controls.keys.text.1"
+    ],
+    "recipes": [
+     "sophisticatedbackpacks:backpack"
+    ],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   },
+   {
+    "id": "navigation",
+    "title": "codex.quest.family_controls.navigation.title",
+    "icon": "minecraft:paper",
+    "x": 6,
+    "y": 0,
+    "shape": "lore",
+    "text": [
+     "codex.quest.family_controls.navigation.text.0",
+     "codex.quest.family_controls.navigation.text.1"
+    ],
+    "recipes": [],
+    "rewards": {
+     "items": [],
+     "xp": 0,
+     "text": []
+    }
+   }
+  ]
+ }
+]
