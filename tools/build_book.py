@@ -46,6 +46,8 @@ def load_content():
                 r['xp'] = base * 2 if q.get('shape') == 'big' else base
     from progression import apply
     apply(chapters, translations)
+    from family import apply as add_family
+    add_family(chapters, translations)
     return chapters, translations
 
 

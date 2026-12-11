@@ -69,6 +69,8 @@ def validate(chapters, translations, valid_ids=None, valid_adv=None):
             else:
                 positions[position] = gid
             item(gid, q['icon'])
+            for recipe in q.get('recipes', []):
+                item(gid + ' recipe', recipe)
             consumed = {}
             for t in q.get('tasks', []):
                 kind = t.get('type', 'item')

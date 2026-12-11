@@ -19339,3 +19339,12 @@ waystones:waystone
 waystones:white_portstone
 waystones:yellow_portstone
 waystones:yellow_sharestone
+cold_sweat:boiler
+cold_sweat:icebox
+cold_sweat:sewing_table
+cold_sweat:thermometer
+cold_sweat:waterskin
+toughasnails:empty_leather_canteen
+toughasnails:purified_water_bottle
+toughasnails:water_purifier
+cold_sweat:smokestack
