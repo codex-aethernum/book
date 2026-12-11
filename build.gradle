@@ -53,6 +53,11 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 21
 }
 
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
 // Регрессии модели и сохранений без запуска Minecraft и без отдельного тестового фреймворка.
 tasks.register('runtimeRegression', JavaExec) {
     dependsOn testClasses
