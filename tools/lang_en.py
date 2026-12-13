@@ -471,3 +471,19 @@ UI_EN.update({
     "codex.welcome.purpose": "Choose what to do: explore and fight, build and automate, learn magic, farm or cook.",
     "codex.welcome.promise": "Eight short sections are available immediately. The older atlas is preserved separately; it does not impose ten mandatory ages.",
 })
+
+# Навигация в компактном окне, без изменения текста и идентификаторов глав.
+UI_RU.update({
+    'codex.ui.contents': 'Оглавление', 'codex.ui.previous_page': '← Страница',
+    'codex.ui.next_page': 'Страница →', 'codex.ui.zoom_in': '+', 'codex.ui.zoom_out': '−',
+    'codex.ui.no_results': 'Ничего не найдено. Очисти поиск, чтобы увидеть все разделы.',
+    'codex.ui.tooltip_scroll': 'Колесо над предметом — читать дальше',
+    'codex.ui.next_match': 'Найти далее',
+})
+UI_EN.update({
+    'codex.ui.contents': 'Contents', 'codex.ui.previous_page': '← Page',
+    'codex.ui.next_page': 'Page →', 'codex.ui.zoom_in': '+', 'codex.ui.zoom_out': '−',
+    'codex.ui.no_results': 'No matches. Clear the search to see all sections.',
+    'codex.ui.tooltip_scroll': 'Scroll over the item to read more',
+    'codex.ui.next_match': 'Next match',
+})
