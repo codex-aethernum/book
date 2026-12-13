@@ -17,6 +17,10 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import org.lwjgl.glfw.GLFW;
 import ru.kramar.codex.Codex;
 import ru.kramar.codex.book.Book;
@@ -50,6 +54,30 @@ public final class CodexClient {
         }
 
         @SubscribeEvent
+        public static void onKey(InputEvent.Key event) {
+            if (event.getAction() == GLFW.GLFW_PRESS) BookKeys.accept(event.getKey());
+            if (event.getAction() == GLFW.GLFW_RELEASE) BookKeys.release(event.getKey());
+        }
+
+        private static boolean bookScreen(Screen screen) {
+            return screen instanceof CodexScreen || screen instanceof CodexWelcomeScreen || screen instanceof CodexSettingsScreen;
+        }
+
+        @SubscribeEvent
+        public static void beforeScreenKey(ScreenEvent.KeyPressed.Pre event) {
+            int key = event.getKeyCode();
+            if (key != GLFW.GLFW_KEY_ESCAPE && !OPEN_KEY.matches(key, event.getScanCode())) return;
+            if (key != GLFW.GLFW_KEY_ESCAPE && event.getScreen().getFocused() instanceof EditBox box && box.isFocused()) return;
+            // Record the first press even in JEI. Its handled Escape never reaches InputEvent.Key.
+            if (!BookKeys.accept(key) && bookScreen(event.getScreen())) event.setCanceled(true);
+        }
+
+        @SubscribeEvent
+        public static void beforeScreenRelease(ScreenEvent.KeyReleased.Pre event) {
+            BookKeys.release(event.getKeyCode());
+        }
+
+        @SubscribeEvent
         public static void onTooltipColor(RenderTooltipEvent.Color event) {
             var screen = Minecraft.getInstance().screen;
             if (!(screen instanceof CodexScreen) && !(screen instanceof CodexWelcomeScreen)) return;
@@ -72,8 +100,10 @@ public final class CodexClient {
         public static void onRegisterCommands(RegisterClientCommandsEvent event) {
             LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("codex")
                     .executes(ctx -> {
-                        Minecraft.getInstance().tell(() ->
-                                Minecraft.getInstance().setScreen(ClientOptions.opening()));
+                        Minecraft.getInstance().tell(() -> {
+                            var mc = Minecraft.getInstance();
+                            if (mc.player != null && !bookScreen(mc.screen)) mc.setScreen(ClientOptions.opening());
+                        });
                         return 1;
                     });
             event.getDispatcher().register(root);
@@ -81,11 +111,13 @@ public final class CodexClient {
 
         @SubscribeEvent
         public static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+            BookKeys.clear();
             Tracker.onJoin();
         }
 
         @SubscribeEvent
         public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+            BookKeys.clear();
             Tracker.onLeave();
         }
     }

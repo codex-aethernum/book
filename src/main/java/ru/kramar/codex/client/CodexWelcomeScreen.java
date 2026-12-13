@@ -24,15 +24,15 @@ public final class CodexWelcomeScreen extends Screen {
     protected void init() {
         margin = Math.max(16, Math.min(48, width / 20));
         bodyWidth = width - margin * 2;
-        footerY = height - 43;
+        footerY = height - 49;
         int gap = 8;
         int buttonWidth = Math.min(170, (bodyWidth - gap) / 2);
         String primary = Tracker.PROGRESS.completed.isEmpty() ? "codex.welcome.open" : "codex.welcome.continue";
-        addRenderableWidget(Draw.button(Component.translatable(primary), b -> minecraft.setScreen(new CodexScreen()), margin, footerY, buttonWidth, 22));
-        addRenderableWidget(Draw.button(Component.translatable("codex.family.open"), b -> minecraft.setScreen(new CodexScreen("family_start")), margin + buttonWidth + gap, footerY, buttonWidth, 22));
-        addRenderableWidget(Draw.button(Component.translatable("codex.ui.close"), b -> onClose(), width - 68, 8, 60, 20));
-        addRenderableWidget(Draw.button(Component.translatable("codex.ui.settings"), b -> minecraft.setScreen(new CodexSettingsScreen(this)), width - 156, 8, 80, 20));
-        scroll = 0;
+        addRenderableWidget(Draw.button(Component.translatable(primary), b -> minecraft.setScreen(new CodexScreen()), margin, footerY, buttonWidth, 28));
+        addRenderableWidget(Draw.button(Component.translatable("codex.family.open"), b -> minecraft.setScreen(new CodexScreen("family_start")), margin + buttonWidth + gap, footerY, buttonWidth, 28));
+        addRenderableWidget(Draw.button(Component.translatable("codex.ui.close"), b -> onClose(), width - 82, 8, 74, 28));
+        addRenderableWidget(Draw.button(Component.translatable("codex.ui.settings"), b -> minecraft.setScreen(new CodexSettingsScreen(this)), width - 174, 8, 84, 28));
+        scroll = Math.max(0, scroll);
     }
 
     @Override
@@ -46,8 +46,10 @@ public final class CodexWelcomeScreen extends Screen {
         Draw.artwork(g, width, height);
         if (width < 650) g.fill(0, 0, width, height, 0xA5071219);
         Draw.frame(g, 6, 6, width - 12, height - 12, 0xFF78633F);
-        g.fill(margin, 24, margin + 24, 25, GOLD);
-        g.drawString(font, Component.translatable("codex.welcome.eyebrow"), margin + 32, 20, MUTED, false);
+        if (width >= 800) {
+            g.fill(margin, 24, margin + 24, 25, GOLD);
+            g.drawString(font, Component.translatable("codex.welcome.eyebrow"), margin + 32, 20, MUTED, false);
+        }
 
         g.enableScissor(margin - 2, 40, width - margin + 2, footerY - 12);
         int y = 52 - scroll;
@@ -114,7 +116,7 @@ public final class CodexWelcomeScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (CodexClient.OPEN_KEY.matches(key, scan)) { onClose(); return true; }
+        if (CodexClient.OPEN_KEY.matches(key, scan) || key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) { onClose(); return true; }
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN) { scroll = Math.min(maxScroll, scroll + 100); return true; }
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP) { scroll = Math.max(0, scroll - 100); return true; }
         return super.keyPressed(key, scan, mods);
