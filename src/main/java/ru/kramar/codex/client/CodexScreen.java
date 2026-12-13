@@ -31,29 +31,31 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Главный экран книги: оглавление слева, граф заданий по центру, описание справа. */
+/** Оглавление, карта и чтение используют одну область, не перекрывая друг друга. */
 public final class CodexScreen extends Screen {
 
-    private static String lastChapterId;
     private static final Map<String, float[]> VIEWS = new HashMap<>();
 
     private static final int SIDE_W = 184;
-    private static final int DETAIL_W = 300;
-    private static final int TOP_H = 60;
-    private static final int ROW_H = 22;
+    private int topHeight = 76;
+    private int listContentHeight;
+    private String tooltipKey = "";
+    private int tooltipScroll, tooltipMaxScroll;
+    private boolean scrollDragging;
     private boolean sidebarVisible = true;
     private boolean overview;
-    private Button mapsButton, fitButton, overviewButton, nextButton, coverButton;
+    private Button mapsButton, fitButton, overviewButton, nextButton, coverButton, backButton, closeButton, previousPage, nextPage, zoomIn, zoomOut;
     private final List<Quest> searchMatches = new ArrayList<>();
     private int matchIndex = -1;
-    private int sideWidth() { return sidebarVisible ? SIDE_W : 0; }
+    private int sideWidth() { return 0; }
     private boolean detailVisible() { return selected != null || overview; }
-    private int detailWidth() { return Math.min(DETAIL_W, width0 - sideWidth()); }
-    private int graphWidth() { return width0 - sideWidth() - (detailVisible() && width0 - sideWidth() >= detailWidth() + 230 ? detailWidth() : 0); }
-    private int detailX() { return left + width0 - detailWidth(); }
-    private void clearSelection() { selected = null; overview = false; detailScroll = 0; hits.clear(); }
+    private int detailWidth() { return Math.min(760, width0); }
+    private int graphWidth() { return width0; }
+    private int graphHeight() { return BookLayout.graphHeight(height0 - topHeight, legendHeight(graphWidth())); }
+    private int detailX() { return left + (width0 - detailWidth()) / 2; }
+    private void clearSelection() { selected = null; overview = false; detailScroll = 0; hits.clear(); hoverHits.clear(); tooltipKey = ""; }
     private Button control(String key, Runnable action) {
-        return addRenderableWidget(Draw.button(Component.translatable(key), b -> action.run(), 0, 0, 40, 20));
+        return addRenderableWidget(Draw.button(Component.translatable(key), b -> action.run(), 0, 0, 40, 28));
     }
 
     private final List<Row> rows = new ArrayList<>();
@@ -78,6 +80,7 @@ public final class CodexScreen extends Screen {
     private int height0;
 
     private final String requestedMap;
+    private final String readingContext = ReadingPlace.context();
 
     public CodexScreen() { this(null); }
 
@@ -96,7 +99,7 @@ public final class CodexScreen extends Screen {
         top = 6;
         width0 = this.width - 12;
         height0 = this.height - 12;
-        if (width < 650) sidebarVisible = false;
+
 
         search = new EditBox(this.font, left + 10, top + 9, SIDE_W - 20, 16, Component.translatable("codex.ui.search"));
         search.setHint(Component.translatable("codex.ui.search").withColor(Theme.TEXT_FAINT));
@@ -110,21 +113,38 @@ public final class CodexScreen extends Screen {
             rebuildRows();
         });
         addRenderableWidget(search);
-        mapsButton = control("codex.ui.maps", () -> { sidebarVisible = !sidebarVisible; hits.clear(); });
+        mapsButton = control("codex.ui.contents", () -> { sidebarVisible = true; hits.clear(); hoverHits.clear(); });
         fitButton = control("codex.ui.fit", () -> { clearSelection(); fitView(); });
         overviewButton = control("codex.ui.overview", () -> { clearSelection(); overview = true; });
         nextButton = control("codex.ui.next_match", this::nextMatch);
-        coverButton = control("codex.ui.cover", () -> this.minecraft.setScreen(new CodexWelcomeScreen()));
+        coverButton = control("codex.ui.cover", () -> { remember(); this.minecraft.setScreen(new CodexWelcomeScreen()); });
+        backButton = control("codex.ui.back", this::back);
+        closeButton = control("codex.ui.close", this::onClose);
+        previousPage = control("codex.ui.previous_page", () -> turnPage(-1));
+        nextPage = control("codex.ui.next_page", () -> turnPage(1));
+        zoomIn = control("codex.ui.zoom_in", () -> zoom(1));
+        zoomOut = control("codex.ui.zoom_out", () -> zoom(-1));
 
         rebuildRows();
 
         if (chapter == null) {
-            String wanted = requestedMap != null ? requestedMap : lastChapterId;
+            var place = ReadingPlace.current();
+            String wanted = requestedMap != null ? requestedMap : place == null ? null : place.map;
             Chapter want = wanted == null ? null : book().map(wanted);
             if (want == null && !book().maps().isEmpty()) want = book().maps().get(0);
             if (want != null) openChapter(want);
+            if (requestedMap == null) {
+                var saved = ReadingPlace.current();
+                if (saved != null) {
+                    Chapter old = book().map(saved.map);
+                    if (old != null) openChapter(old);
+                    Quest page = book().quest(saved.page);
+                    if (page != null && chapter != null && chapter.quests.contains(page)) selected = page;
+                    detailScroll = Math.max(0, saved.scroll);
+                    sidebarVisible = saved.contents;
+                }
+            } else sidebarVisible = false;
         }
-        if (selected != null) focusQuest(selected);
     }
 
     // ------------------------------------------------------------------ данные
@@ -168,8 +188,7 @@ public final class CodexScreen extends Screen {
             if (in.size() > 1 || !in.get(0).title.equals(s.title)) rows.add(new Row(s, null));
             for (Chapter c : in) rows.add(new Row(s, c));
         }
-        int visible = height0 - TOP_H - 8;
-        listMaxScroll = Math.max(0, rows.size() * ROW_H - visible);
+        measureRows();
         listScroll = Math.min(listScroll, listMaxScroll);
     }
 
@@ -196,15 +215,7 @@ public final class CodexScreen extends Screen {
         overview = false;
         detailScroll = 0;
         hits.clear();
-        if (width < 650) sidebarVisible = false;
-        view.zoom = 1f;
-        focusQuest(q);
-    }
-
-    private void focusQuest(Quest q) {
-        int overlay = detailVisible() && width0 - sideWidth() < detailWidth() + 230 ? detailWidth() : 0;
-        view.panX = -q.x * Theme.GRID - overlay / (2f * view.zoom);
-        view.panY = -q.y * Theme.GRID;
+        sidebarVisible = false;
     }
 
     private Quest dependency(Quest q, String dep) {
@@ -224,7 +235,6 @@ public final class CodexScreen extends Screen {
     private void openChapter(Chapter c) {
         if (chapter != null) VIEWS.put(chapter.id, new float[]{view.panX, view.panY, view.zoom});
         chapter = c;
-        lastChapterId = c.id;
         clearSelection();
         float[] v = VIEWS.get(c.id);
         if (v != null) {
@@ -242,7 +252,7 @@ public final class CodexScreen extends Screen {
         int maxX = chapter.quests.stream().mapToInt(q -> q.x).max().orElse(0);
         int minY = chapter.quests.stream().mapToInt(q -> q.y).min().orElse(0);
         int maxY = chapter.quests.stream().mapToInt(q -> q.y).max().orElse(0);
-        view.fit(minX, minY, maxX, maxY, Theme.GRID, graphWidth(), height0 - TOP_H);
+        view.fit(minX, minY, maxX, maxY, Theme.GRID, graphWidth(), graphHeight());
     }
 
     // -------------------------------------------------------------- отрисовка
@@ -260,35 +270,80 @@ public final class CodexScreen extends Screen {
 
         hits.clear();
         hoverHits.clear();
-        search.visible = sidebarVisible;
-        search.active = sidebarVisible;
-        if (!sidebarVisible) search.setFocused(false);
+        layoutControls();
+        renderHeader(g, left, top, width0);
+        int graphY = top + topHeight;
+        int graphH = Math.max(1, height0 - topHeight);
         if (sidebarVisible) renderSidebar(g, mouseX, mouseY);
-
-        int graphX = left + sideWidth();
-        int graphY = top + TOP_H;
-        int graphW = graphWidth();
-        int graphH = height0 - TOP_H;
-
-        renderHeader(g, graphX, top, width0 - sideWidth());
-        renderGraph(g, graphX, graphY, graphW, graphH);
-
-        if (detailVisible()) {
-            g.pose().pushPose();
-            // Предметы карты рисуются на z=150; наложенная страница должна закрывать и их.
-            g.pose().translate(0, 0, 200);
+        else if (detailVisible()) {
             if (selected != null) renderDetail(g, detailX(), graphY, detailWidth(), graphH, mouseX, mouseY);
             else renderOverview(g, detailX(), graphY, detailWidth(), graphH);
-            g.pose().popPose();
-        }
-        int bx = left + 4;
-        Button[] controls = {mapsButton, fitButton, overviewButton, nextButton, coverButton};
-        for (Button b : controls) { b.setPosition(bx, top + 34); b.setWidth(56); bx += 58; }
-        nextButton.active = !searchMatches.isEmpty();
-
+        } else renderGraph(g, left, graphY, graphWidth(), graphH);
         for (Renderable r : this.renderables) r.render(g, mouseX, mouseY, partial);
-        renderHoverTooltip(g, graphX, graphY, graphW, graphH, mouseX, mouseY);
-        renderItemTooltip(g, graphY, graphH, mouseX, mouseY);
+        if (!sidebarVisible && !detailVisible()) renderHoverTooltip(g, left, graphY, graphWidth(), graphH, mouseX, mouseY);
+        if (!sidebarVisible) renderItemTooltip(g, graphY, graphH, mouseX, mouseY);
+    }
+
+    private String heading() {
+        return sidebarVisible ? tr("codex.ui.contents") : chapter == null ? tr("codex.ui.not_loaded")
+                : tr(chapter.title) + (selected == null ? "" : "  ·  " + (chapter.quests.indexOf(selected) + 1) + "/" + chapter.quests.size());
+    }
+
+    private void layoutControls() {
+        int y = top + 8 + Draw.wrappedHeight(font, heading(), width0 - 20) + 6;
+        int x = left + 6;
+        boolean map = !sidebarVisible && !detailVisible();
+        coverButton.visible = width >= 480 || sidebarVisible;
+        mapsButton.visible = !sidebarVisible;
+        fitButton.visible = overviewButton.visible = zoomIn.visible = zoomOut.visible = map;
+        previousPage.visible = nextPage.visible = !sidebarVisible && selected != null;
+        nextButton.visible = sidebarVisible && !filter.isEmpty();
+        nextButton.active = !searchMatches.isEmpty();
+        if (selected != null && chapter != null) {
+            previousPage.active = chapter.quests.indexOf(selected) > 0;
+            nextPage.active = chapter.quests.indexOf(selected) + 1 < chapter.quests.size();
+        }
+        Button[] controls = {backButton, mapsButton, previousPage, nextPage, fitButton, overviewButton, zoomOut, zoomIn, nextButton, coverButton, closeButton};
+        for (Button b : controls) {
+            b.active = b.visible && b.active;
+            if (!b.visible) continue;
+            int w = Math.max(44, font.width(b.getMessage()) + (width < 480 ? 16 : 20));
+            if (x + w > left + width0 - 6) { x = left + 6; y += 32; }
+            b.setPosition(x, y); b.setWidth(w); b.setHeight(28); x += w + 4;
+        }
+        // Visibility can change as a page or the contents opens.
+        for (Button b : new Button[]{mapsButton, fitButton, overviewButton, zoomIn, zoomOut, coverButton}) b.active = b.visible;
+        search.visible = search.active = sidebarVisible;
+        if (sidebarVisible) {
+            y += 34;
+            search.setPosition(left + 12, y + 6); search.setWidth(width0 - 36); search.setHeight(18);
+            y += 30;
+        } else search.setFocused(false);
+        topHeight = y + 34 - top;
+        if (sidebarVisible) topHeight -= 26;
+        measureRows();
+    }
+
+    private void turnPage(int direction) {
+        if (selected == null || chapter == null) return;
+        int next = chapter.quests.indexOf(selected) + direction;
+        if (next >= 0 && next < chapter.quests.size()) jumpTo(chapter.quests.get(next));
+    }
+
+    private void zoom(int direction) {
+        float next = stepZoom(view.zoom, direction);
+        view.zoomAt(next, left + width0 / 2d, top + topHeight + graphHeight() / 2d,
+                left + width0 / 2f, top + topHeight + graphHeight() / 2f);
+    }
+
+    private void back() {
+        if (sidebarVisible) { sidebarVisible = false; return; }
+        if (detailVisible()) { clearSelection(); return; }
+        onClose();
+    }
+
+    private void remember() {
+        if (chapter != null) ReadingPlace.save(readingContext, chapter.id, selected == null ? "" : selected.globalId(), detailScroll, sidebarVisible);
     }
 
     /** Подсказка о цели или награде: что это, откуда берётся и как получить. */
@@ -299,7 +354,7 @@ public final class CodexScreen extends Screen {
             if (!hit.contains(mouseX, mouseY)) continue;
             List<Component> lines = hit.task() == null || hit.task().kind == Task.Kind.ITEM
                     ? itemTooltip(hit.stack()) : taskTooltip(hit.task());
-            if (!lines.isEmpty()) g.renderComponentTooltip(font, lines, mouseX, mouseY);
+            if (!lines.isEmpty()) renderBoundedTooltip(g, lines, mouseX, mouseY);
             return;
         }
     }
@@ -368,92 +423,65 @@ public final class CodexScreen extends Screen {
         return ModList.get().getModContainerById(namespace).map(c -> c.getModInfo().getDisplayName()).orElse(namespace);
     }
 
-    private void renderSidebar(GuiGraphics g, int mouseX, int mouseY) {
-        int x = left;
-        int y = top;
-        Draw.panel(g, x, y, SIDE_W, height0, Theme.PANEL, Theme.BORDER);
+    private int rowHeight(Row row) {
+        return Math.max(row.isHeader() ? 26 : 36,
+                Draw.wrappedHeight(font, tr(row.isHeader() ? row.section.title : row.chapter.title), width0 - 104) + 16);
+    }
 
-        Draw.frame(g, x + 6, y + 5, SIDE_W - 12, 24, search.isFocused() ? Theme.TURQUOISE : Theme.BORDER);
-        int listY = y + TOP_H;
-        int listH = height0 - TOP_H - 2;
-        g.enableScissor(x + 1, listY, x + SIDE_W - 1, listY + listH);
-        int dy = listY - listScroll;
+    private void measureRows() {
+        listContentHeight = rows.stream().mapToInt(this::rowHeight).sum();
+        listMaxScroll = Math.max(0, listContentHeight - (height0 - topHeight - 8));
+        listScroll = Math.max(0, Math.min(listScroll, listMaxScroll));
+    }
+
+    private void renderSidebar(GuiGraphics g, int mouseX, int mouseY) {
+        int x = left, listY = top + topHeight, listH = height0 - topHeight;
+        Draw.panel(g, x, listY, width0, listH, Theme.PANEL, Theme.BORDER);
+        Draw.frame(g, x + 6, search.getY() - 6, width0 - 12, 30, search.isFocused() ? Theme.TURQUOISE : Theme.BORDER);
+        g.enableScissor(x + 2, listY + 1, x + width0 - 10, listY + listH - 1);
+        int dy = listY + 4 - listScroll;
         for (Row row : rows) {
-            if (dy > listY + listH) break;
-            if (dy + ROW_H >= listY) {
+            int rh = rowHeight(row);
+            if (dy + rh >= listY && dy < listY + listH) {
                 if (row.isHeader()) {
-                    g.fill(x + 2, dy + 1, x + SIDE_W - 2, dy + ROW_H - 1, Theme.PANEL_ALT);
-                    g.drawString(font, Draw.trim(font, tr(row.section.title).toUpperCase(Locale.ROOT), SIDE_W - 12),
-                            x + 6, dy + 7, Theme.TURQUOISE, false);
+                    g.fill(x + 2, dy, x + width0 - 10, dy + rh, Theme.PANEL_ALT);
+                    Draw.wrapped(g, font, tr(row.section.title), x + 10, dy + 8, width0 - 104, Theme.TURQUOISE);
                 } else {
                     Chapter c = row.chapter;
                     boolean active = chapter != null && chapter.id.equals(c.id);
-                    boolean hover = mouseX >= x + 2 && mouseX <= x + SIDE_W - 2 && mouseY >= dy && mouseY <= dy + ROW_H;
-                    if (active) g.fill(x + 2, dy, x + SIDE_W - 2, dy + ROW_H, Theme.ROW_ACTIVE);
-                    else if (hover) g.fill(x + 2, dy, x + SIDE_W - 2, dy + ROW_H, Theme.ROW_HOVER);
-
-                    if (active) g.fill(x + 2, dy + 2, x + 4, dy + ROW_H - 2, Theme.ACCENT);
-                    Draw.item(g, Draw.stack(c.icon), x + 7, dy + 3, 1f);
-
-                    int done = Tracker.chapterDone(c);
-                    int total = c.quests.size();
-                    int color = done >= total && total > 0 ? Theme.DONE : (active ? Theme.ACCENT : Theme.TEXT);
-                    g.drawString(font, Draw.trim(font, tr(c.title), SIDE_W - 76), x + 27, dy + 7, color, false);
-                    String frac = done + "/" + total;
-                    g.drawString(font, frac, x + SIDE_W - 6 - font.width(frac), dy + 7,
-                            done >= total && total > 0 ? Theme.DONE : Theme.TEXT_FAINT, true);
+                    boolean hover = mouseX >= x && mouseX < x + width0 - 10 && mouseY >= dy && mouseY < dy + rh;
+                    if (active || hover) g.fill(x + 2, dy, x + width0 - 10, dy + rh, active ? Theme.ROW_ACTIVE : Theme.ROW_HOVER);
+                    Draw.item(g, Draw.stack(c.icon), x + 10, dy + 10, 1f);
+                    Draw.wrapped(g, font, tr(c.title), x + 34, dy + 10, width0 - 104, active ? Theme.ACCENT : Theme.TEXT);
+                    String frac = Tracker.chapterDone(c) + "/" + c.quests.size();
+                    g.drawString(font, frac, x + width0 - 20 - font.width(frac), dy + 12, Theme.TEXT_DIM, false);
                 }
             }
-            dy += ROW_H;
+            dy += rh;
         }
+        if (rows.isEmpty()) Draw.wrapped(g, font, tr("codex.ui.no_results"), x + 12, listY + 12, width0 - 24, Theme.TEXT_DIM);
         g.disableScissor();
-
-        if (listMaxScroll > 0) {
-            int trackH = listH;
-            int barH = Math.max(12, (int) (trackH * (trackH / (float) (rows.size() * ROW_H))));
-            int barY = listY + (int) ((trackH - barH) * (listScroll / (float) listMaxScroll));
-            g.fill(x + SIDE_W - 3, listY, x + SIDE_W - 1, listY + trackH, Theme.PANEL_DEEP);
-            g.fill(x + SIDE_W - 3, barY, x + SIDE_W - 1, barY + barH, Theme.BORDER_LIGHT);
-        }
+        scrollbar(g, x + width0 - 9, listY + 2, listH - 4, listScroll, listMaxScroll);
     }
 
     private void renderHeader(GuiGraphics g, int x, int y, int w) {
-        Draw.panel(g, x, y, w, TOP_H, Theme.PANEL, Theme.BORDER);
-        if (chapter == null) {
-            g.drawString(font, tr("codex.ui.not_loaded"), x + 8, y + 9, Theme.TEXT_DIM, true);
-            return;
-        }
-        Draw.item(g, Draw.stack(chapter.icon), x + 8, y + 8, 1f);
-        g.drawString(font, Draw.trim(font, tr(chapter.title), Math.max(20, w - 125)), x + 30, y + 7, Theme.ACCENT, true);
-        if (!chapter.subtitle.isEmpty()) {
-            g.drawString(font, Draw.trim(font, tr(chapter.subtitle), Math.max(40, w - 150)),
-                    x + 30, y + 19, Theme.TEXT_DIM, true);
-        }
-
-        if (w < 225) return;
-        int done = Tracker.chapterDone(chapter);
-        int total = Math.max(1, chapter.quests.size());
-        int barW = 90;
-        int barX = x + w - barW - 8;
-        Draw.progressBar(g, barX, y + 8, barW, 5, done / (float) total, Theme.PANEL_DEEP, Theme.DONE);
-        Draw.frame(g, barX - 1, y + 7, barW + 2, 7, Theme.BORDER);
-        String frac = done + " / " + chapter.quests.size();
-        g.drawString(font, frac, barX + barW - font.width(frac), y + 16, Theme.TEXT_DIM, true);
-
-
+        Draw.panel(g, x, y, w, topHeight, Theme.PANEL, Theme.BORDER);
+        Draw.wrapped(g, font, heading(), x + 10, y + 8, w - 20, Theme.ACCENT);
     }
 
     private void renderGraph(GuiGraphics g, int x, int y, int w, int h) {
+        int legend = legendHeight(w);
+        int contentHeight = BookLayout.graphHeight(h, legend);
         g.fill(x, y, x + w, y + h, Theme.ATLAS);
         Draw.frame(g, x, y, w, h, Theme.BORDER);
         Draw.corners(g, x + 4, y + 4, w - 8, h - 8, Theme.BORDER_LIGHT);
         if (chapter == null) return;
 
-        g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
+        g.enableScissor(x + 1, y + 1, x + w - 1, y + contentHeight);
         int cx = x + w / 2;
-        int cy = y + h / 2;
+        int cy = y + contentHeight / 2;
         for (int gx = x + 28; gx < x + w; gx += 48)
-            for (int gy = y + 28; gy < y + h - 14; gy += 48)
+            for (int gy = y + 28; gy < y + h - legend; gy += 48)
                 g.fill(gx, gy, gx + 1, gy + 1, Theme.ATLAS_GRID);
 
         if (chapter.quests.isEmpty()) {
@@ -506,9 +534,13 @@ public final class CodexScreen extends Screen {
             if (done && size >= 14) g.drawString(font, "✔", nx + size - 8, ny + size - 9, Theme.DONE, true);
             else if (claimable && size >= 14) g.drawString(font, "!", nx + size - 6, ny + size - 10, Theme.CLAIM, true);
         }
-        g.fill(x + 1, y + h - 14, x + w - 1, y + h - 1, Theme.PANEL_DEEP);
-        g.drawString(font, Draw.trim(font, tr("codex.ui.legend"), w - 12), x + 6, y + h - 11, Theme.TEXT_DIM, false);
         g.disableScissor();
+        g.fill(x + 1, y + h - legend, x + w - 1, y + h - 1, Theme.PANEL_DEEP);
+        Draw.wrapped(g, font, tr("codex.ui.legend"), x + 6, y + h - legend + 3, w - 12, Theme.TEXT_DIM);
+    }
+
+    private int legendHeight(int w) {
+        return Draw.wrappedHeight(font, tr("codex.ui.legend"), w - 12) + 6;
     }
 
     private void renderOverview(GuiGraphics g, int x, int y, int w, int h) {
@@ -534,11 +566,38 @@ public final class CodexScreen extends Screen {
     }
 
     private void renderDetailScrollbar(GuiGraphics g, int x, int y, int w, int h) {
-        if (detailMaxScroll <= 0) return;
-        int track = h - 12;
-        int thumb = Math.max(16, track * track / (track + detailMaxScroll));
-        int at = y + 6 + (track - thumb) * detailScroll / detailMaxScroll;
-        g.fill(x + w - 4, at, x + w - 2, at + thumb, Theme.TURQUOISE);
+        detailScroll = Math.clamp(detailScroll, 0, detailMaxScroll);
+        scrollbar(g, left + width0 - 9, y + 2, h - 4, detailScroll, detailMaxScroll);
+    }
+
+    private void scrollbar(GuiGraphics g, int x, int y, int h, int scroll, int max) {
+        if (max <= 0) return;
+        int thumb = Math.max(20, h * h / (h + max));
+        int at = y + (h - thumb) * scroll / max;
+        g.fill(x, y, x + 7, y + h, Theme.PANEL_DEEP);
+        g.fill(x, at, x + 7, at + thumb, Theme.TURQUOISE);
+    }
+
+    private void renderBoundedTooltip(GuiGraphics g, List<Component> lines, int mx, int my) {
+        String key = lines.toString();
+        if (!key.equals(tooltipKey)) { tooltipKey = key; tooltipScroll = 0; }
+        int tw = Math.min(340, width - 32);
+        var wrapped = lines.stream().flatMap(c -> font.split(c, tw - 16).stream()).toList();
+        int contentHeight = wrapped.size() * (font.lineHeight + 2);
+        boolean overflowing = contentHeight + 16 > height - 24;
+        int th = Math.min(height - 24, contentHeight + 16);
+        int tx = Math.clamp(mx + 12, 8, width - tw - 8);
+        int ty = Math.clamp(my - th / 2, 8, height - th - 8);
+        tooltipMaxScroll = Math.max(0, contentHeight - (th - (overflowing ? 26 : 16)));
+        tooltipScroll = Math.clamp(tooltipScroll, 0, tooltipMaxScroll);
+        g.pose().pushPose(); g.pose().translate(0, 0, 500);
+        Draw.panel(g, tx, ty, tw, th, Theme.PANEL_DEEP, Theme.TURQUOISE);
+        g.enableScissor(tx + 4, ty + 4, tx + tw - 4, ty + th - (tooltipMaxScroll > 0 ? 18 : 4));
+        int y = ty + 8 - tooltipScroll;
+        for (var line : wrapped) { g.drawString(font, line, tx + 8, y, Theme.TEXT, false); y += font.lineHeight + 2; }
+        g.disableScissor();
+        if (tooltipMaxScroll > 0) g.drawString(font, Component.translatable("codex.ui.tooltip_scroll"), tx + 8, ty + th - 12, Theme.TEXT_DIM, false);
+        g.pose().popPose();
     }
 
     private void renderHoverTooltip(GuiGraphics g, int x, int y, int w, int h, int mouseX, int mouseY) {
@@ -573,12 +632,13 @@ public final class CodexScreen extends Screen {
                 }
             }
         }
-        g.renderComponentTooltip(font, lines, mouseX, mouseY);
+        renderBoundedTooltip(g, lines, mouseX, mouseY);
     }
 
     private void renderDetail(GuiGraphics g, int x, int y, int w, int h, int mouseX, int mouseY) {
         Quest q = selected;
         hits.clear();
+        detailScroll = Math.min(detailScroll, detailMaxScroll > 0 ? detailMaxScroll : detailScroll);
         Draw.panel(g, x, y, w, h, Theme.PANEL, Theme.BORDER);
         g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
 
@@ -591,7 +651,9 @@ public final class CodexScreen extends Screen {
 
         boolean done = Tracker.completed(q);
         boolean claimable = Tracker.claimable(q);
-        String state = tr(done ? (Tracker.claimed(q) ? "codex.ui.state.done_claimed" : "codex.ui.state.done")
+        boolean reference = q.tasks.isEmpty() && q.reward.isEmpty();
+        String state = tr(done ? (reference ? "codex.ui.read"
+                : Tracker.claimed(q) ? "codex.ui.state.done_claimed" : "codex.ui.state.done")
                 : claimable ? "codex.ui.state.claimable"
                 : Tracker.unlocked(q) ? "codex.ui.state.open" : "codex.ui.state.locked");
         int stateColor = done ? Theme.DONE : claimable ? Theme.CLAIM
@@ -612,7 +674,7 @@ public final class CodexScreen extends Screen {
             for (String id : q.recipes) {
                 ItemStack stack = Draw.stack(id);
                 Draw.item(g, stack, x + 8, dy, 1f);
-                int rowHeight = Math.max(20, Draw.wrapped(g, font, stack.getHoverName().getString(),
+                int rowHeight = Math.max(28, Draw.wrapped(g, font, stack.getHoverName().getString(),
                         x + 30, dy + 3, inner - 24, Theme.TEXT) + 5);
                 hits.add(new Hit(x + 8, dy, inner, rowHeight,
                         () -> Jei.showRecipe(stack), () -> Jei.showUsage(stack)));
@@ -633,30 +695,35 @@ public final class CodexScreen extends Screen {
                     ItemStack stack = Draw.stack(t.id);
                     Draw.item(g, stack, x + 8, dy - 1, 0.7f);
                     tx = x + 22;
-                    hits.add(new Hit(x + 8, dy - 1, 12, 12,
-                            () -> Jei.showRecipe(stack), () -> Jei.showUsage(stack)));
                 } else if (t.kind == Task.Kind.CHECK) {
                     String key = q.globalId() + "#" + t.progressKey();
                     boolean on = Tracker.PROGRESS.manual.contains(key);
                     g.drawString(font, on ? "[✔]" : "[ ]", x + 8, dy, on ? Theme.DONE : Theme.TEXT_DIM, true);
                     tx = x + 28;
-                    hits.add(new Hit(x + 8, dy - 1, 18, 12, () -> Tracker.toggleFlag(key), null));
                 }
                 g.drawString(font, tdone ? "✔" : "✖", x + w - 16, dy, tdone ? Theme.DONE : Theme.TEXT_FAINT, true);
                 int used = Draw.wrapped(g, font, taskLabel(q, t), tx, dy, w - (tx - x) - 22,
                         tdone ? Theme.DONE : Theme.TEXT);
-                hoverHits.add(new HoverHit(x + 8, rowTop - 1, w - 30, Math.max(12, used) + 1,
+                int rowHeight = Math.max(28, used + 8);
+                if (t.kind == Task.Kind.ITEM) {
+                    ItemStack stack = Draw.stack(t.id);
+                    hits.add(new Hit(x + 8, rowTop - 2, inner, rowHeight, () -> Jei.showRecipe(stack), () -> Jei.showUsage(stack)));
+                } else if (t.kind == Task.Kind.CHECK) {
+                    String key = q.globalId() + "#" + t.progressKey();
+                    hits.add(new Hit(x + 8, rowTop - 2, inner, rowHeight, () -> Tracker.toggleFlag(key), null));
+                }
+                hoverHits.add(new HoverHit(x + 8, rowTop - 2, inner, rowHeight,
                         t.kind == Task.Kind.ITEM ? Draw.stack(t.id) : ItemStack.EMPTY, t));
-                dy = rowTop + Math.max(12, used) + 3;
+                dy = rowTop + rowHeight;
             }
         } else {
             dy += 2;
             boolean read = Tracker.PROGRESS.manual.contains(q.globalId());
             String label = tr(read ? "codex.ui.read" : "codex.ui.mark_read");
             g.drawString(font, label, x + 8, dy, read ? Theme.DONE : Theme.TEXT_DIM, true);
-            hits.add(new Hit(x + 8, dy - 1, font.width(label), 12,
+            hits.add(new Hit(x + 8, dy - 6, Math.max(font.width(label), 160), 28,
                     () -> Tracker.toggleFlag(q.globalId()), null));
-            dy += 14;
+            dy += 30;
         }
 
         Reward r = q.reward;
@@ -667,10 +734,11 @@ public final class CodexScreen extends Screen {
             for (Reward.Stack s : r.items) {
                 ItemStack stack = Draw.stack(s.id());
                 Draw.item(g, stack, x + 8, dy - 1, 0.7f);
-                hits.add(new Hit(x + 8, dy - 1, 12, 12, () -> Jei.showRecipe(stack), () -> Jei.showUsage(stack)));
-                hoverHits.add(new HoverHit(x + 8, dy - 1, w - 30, 12, stack, null));
                 String name = Draw.itemExists(s.id()) ? stack.getHoverName().getString() : s.id();
-                dy += Draw.wrapped(g, font, name + " ×" + s.count(), x + 22, dy, w - 36, Theme.TEXT) + 3;
+                int rowHeight = Math.max(28, Draw.wrapped(g, font, name + " ×" + s.count(), x + 22, dy, w - 36, Theme.TEXT) + 8);
+                hits.add(new Hit(x + 8, dy - 2, inner, rowHeight, () -> Jei.showRecipe(stack), () -> Jei.showUsage(stack)));
+                hoverHits.add(new HoverHit(x + 8, dy - 2, inner, rowHeight, stack, null));
+                dy += rowHeight;
             }
             if (r.xp > 0) dy += Draw.wrapped(g, font, I18n.get("codex.ui.xp", r.xp), x + 8, dy, inner, Theme.TEXT) + 3;
             for (String t : r.text) dy += Draw.wrapped(g, font, "• " + tr(t), x + 8, dy, inner, Theme.TEXT_DIM) + 3;
@@ -680,7 +748,7 @@ public final class CodexScreen extends Screen {
             dy += 6;
             String label = tr(q.consumes() ? "codex.ui.claim_consume" : "codex.ui.claim");
             int bw = w - 16;
-            int bh = 16;
+            int bh = Math.max(28, Draw.wrappedHeight(font, label, bw - 8) + 12);
             boolean hover = mouseX >= x + 8 && mouseX <= x + 8 + bw && mouseY >= dy && mouseY <= dy + bh;
             g.fill(x + 8, dy, x + 8 + bw, dy + bh, hover ? Theme.CLAIM_BTN_HOVER : Theme.CLAIM_BTN);
             Draw.frame(g, x + 8, dy, bw, bh, Theme.CLAIM);
@@ -731,8 +799,8 @@ public final class CodexScreen extends Screen {
     }
 
     private int questLink(GuiGraphics g, Quest target, int x, int y, int w) {
-        int h = Draw.wrapped(g, font, (Tracker.completed(target) ? "✔ " : "→ ") + tr(target.title),
-                x, y, w, Tracker.completed(target) ? Theme.DONE : Theme.PINNED);
+        int h = Math.max(28, Draw.wrapped(g, font, (Tracker.completed(target) ? "✔ " : "→ ") + tr(target.title),
+                x, y, w, Tracker.completed(target) ? Theme.DONE : Theme.PINNED) + 8);
         hits.add(new Hit(x, y, w, h, () -> jumpTo(target), null));
         return y + h + 4;
     }
@@ -822,44 +890,48 @@ public final class CodexScreen extends Screen {
     }
 
     private Quest questAt(int x, int y, int w, int h, double mx, double my) {
-        if (chapter == null || mx < x + 1 || mx >= x + w - 1 || my < y + 1 || my >= y + h - 14) return null;
+        int contentHeight = BookLayout.graphHeight(h, legendHeight(w));
+        if (chapter == null || mx < x + 1 || mx >= x + w - 1 || my < y + 1 || my >= y + contentHeight) return null;
         int cx = x + w / 2;
-        int cy = y + h / 2;
-        for (int i = chapter.quests.size() - 1; i >= 0; i--) {
+        int cy = y + contentHeight / 2;
+        int[][] centers = new int[chapter.quests.size()][];
+        int[] sizes = new int[centers.length];
+        for (int i = 0; i < centers.length; i++) {
             Quest q = chapter.quests.get(i);
-            int[] p = screenPos(cx, cy, q);
-            int size = Math.max(4, (int) (nodeSize(q) * view.zoom));
-            if (mx >= p[0] - size / 2f && mx <= p[0] + size / 2f
-                    && my >= p[1] - size / 2f && my <= p[1] + size / 2f) {
-                return q;
-            }
+            centers[i] = screenPos(cx, cy, q);
+            sizes[i] = Math.max(18, (int) (nodeSize(q) * view.zoom));
         }
-        return null;
+        int nearest = BookLayout.nearest(centers, sizes, mx, my);
+        return nearest < 0 ? null : chapter.quests.get(nearest);
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) return true;
 
-        int listY = top + TOP_H;
-        if (sidebarVisible && mx >= left && mx < left + sideWidth() && my >= listY && my < top + height0) {
-            int index = (int) ((my - listY + listScroll) / ROW_H);
-            if (index >= 0 && index < rows.size()) {
-                Row row = rows.get(index);
-                if (!row.isHeader()) {
-                    openChapter(row.chapter);
-                    if (width < 650) { sidebarVisible = false; fitView(); }
+        int listY = top + topHeight;
+        if (my < listY || my >= top + height0) return true;
+        if (mx >= left + width0 - 12 && button == 0 && (sidebarVisible || detailVisible())) {
+            scrollDragging = true; scrollTo(my); return true;
+        }
+        if (sidebarVisible) {
+            int rowY = listY + 4 - listScroll;
+            for (Row row : rows) {
+                int rh = rowHeight(row);
+                if (my >= rowY && my < rowY + rh && !row.isHeader()) {
+                    openChapter(row.chapter); sidebarVisible = false; fitView(); return true;
                 }
+                rowY += rh;
             }
             return true;
         }
 
         int graphX = left + sideWidth();
-        int graphY = top + TOP_H;
+        int graphY = top + topHeight;
         int graphW = graphWidth();
-        int graphH = height0 - TOP_H;
+        int graphH = height0 - topHeight;
 
-        if (detailVisible() && mx >= detailX() && mx < left + width0 && my >= graphY && my < top + height0) {
+        if (detailVisible()) {
             for (Hit hit : hits) {
                 if (!hit.contains(mx, my)) continue;
                 if (button == 1 && hit.right() != null) hit.right().run();
@@ -869,7 +941,7 @@ public final class CodexScreen extends Screen {
             return true;
         }
 
-        if (mx >= graphX && mx <= graphX + graphW && my >= graphY && my <= graphY + graphH) {
+        if (mx >= graphX && mx <= graphX + graphW && my >= graphY && my < graphY + graphHeight()) {
             Quest q = questAt(graphX, graphY, graphW, graphH, mx, my);
             if (q != null) {
                 if (button == 1) Tracker.togglePin(q.globalId());
@@ -877,7 +949,6 @@ public final class CodexScreen extends Screen {
                     Quest target = selected == q ? null : q;
                     clearSelection();
                     selected = target;
-                    if (target != null) focusQuest(target);
                 }
                 return true;
             }
@@ -891,6 +962,7 @@ public final class CodexScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (scrollDragging && button == 0) { scrollTo(my); return true; }
         if (dragging && button == 0) {
             view.panX += dx / view.zoom;
             view.panY += dy / view.zoom;
@@ -902,29 +974,35 @@ public final class CodexScreen extends Screen {
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         dragging = false;
+        scrollDragging = false;
         return super.mouseReleased(mx, my, button);
+    }
+
+    private void scrollTo(double my) {
+        int max = sidebarVisible ? listMaxScroll : detailMaxScroll;
+        int value = BookLayout.scrollAt(my, top + topHeight, height0 - topHeight, max);
+        if (sidebarVisible) listScroll = value; else detailScroll = value;
+        hits.clear(); hoverHits.clear();
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        if (mx < left || mx >= left + width0 || my < top + TOP_H || my >= top + height0) return super.mouseScrolled(mx, my, dx, dy);
-        if (sidebarVisible && mx < left + sideWidth()) {
-            listScroll = Math.max(0, Math.min(listMaxScroll, listScroll - (int) (dy * 18)));
-            return true;
+        if (dy == 0) return false;
+        if (mx < left || mx >= left + width0 || my < top + topHeight || my >= top + height0) return super.mouseScrolled(mx, my, dx, dy);
+        if (!sidebarVisible && tooltipMaxScroll > 0 && (detailVisible()
+                ? hoverHits.stream().anyMatch(hit -> hit.contains(mx, my))
+                : questAt(left, top + topHeight, graphWidth(), height0 - topHeight, mx, my) != null)) {
+            tooltipScroll = BookLayout.scroll(tooltipScroll, tooltipMaxScroll, dy, 24); return true;
         }
-        if (detailVisible() && mx >= detailX()) {
-            detailScroll = Math.max(0, Math.min(detailMaxScroll, detailScroll - (int) (dy * 14)));
-            hits.clear();
-            return true;
+        if (sidebarVisible) { listScroll = BookLayout.scroll(listScroll, listMaxScroll, dy, 32); return true; }
+        if (detailVisible()) {
+            detailScroll = BookLayout.scroll(detailScroll, detailMaxScroll, dy, 28);
+            hits.clear(); hoverHits.clear(); return true;
         }
+        if (my >= top + topHeight + graphHeight()) return false;
         float next = stepZoom(view.zoom, dy > 0 ? 1 : -1);
-        if (next != view.zoom) {
-            float cx = left + sideWidth() + graphWidth() / 2f;
-            float cy = top + TOP_H + (height0 - TOP_H) / 2f;
-            view.zoomAt(next, mx, my, cx, cy);
-            return true;
-        }
-        return super.mouseScrolled(mx, my, dx, dy);
+        view.zoomAt(next, mx, my, left + graphWidth() / 2f, top + topHeight + graphHeight() / 2f);
+        return true;
     }
 
     @Override
@@ -945,9 +1023,15 @@ public final class CodexScreen extends Screen {
             fitView();
             return true;
         }
-        if (key == GLFW.GLFW_KEY_ESCAPE && detailVisible()) {
-            clearSelection();
+        if (key == GLFW.GLFW_KEY_ESCAPE) {
+            back();
             return true;
+        }
+        if (key == GLFW.GLFW_KEY_PAGE_DOWN || key == GLFW.GLFW_KEY_PAGE_UP) {
+            int by = key == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1;
+            if (sidebarVisible) listScroll = Math.clamp(listScroll + by * (height0 - topHeight - 28), 0, listMaxScroll);
+            else if (detailVisible()) detailScroll = Math.clamp(detailScroll + by * (height0 - topHeight - 28), 0, detailMaxScroll);
+            hits.clear(); hoverHits.clear(); return true;
         }
         return super.keyPressed(key, scan, mods);
     }
@@ -955,8 +1039,15 @@ public final class CodexScreen extends Screen {
     @Override
     public void onClose() {
         if (chapter != null) VIEWS.put(chapter.id, new float[]{view.panX, view.panY, view.zoom});
+        remember();
         Tracker.PROGRESS.saveNow();
         super.onClose();
+    }
+
+    @Override
+    public void removed() {
+        remember();
+        super.removed();
     }
 
     @Override

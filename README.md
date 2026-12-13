@@ -38,6 +38,11 @@
 может отсутствовать в семейной сборке. Установка в действующую сборку выполняется
 отдельно по pack#90, наличие исходников не означает состоявшийся выпуск.
 
+Для версии 0.6.0 подготовлена [компоновка чтения при 1280×800](docs/deck-reading.md):
+полное оглавление, широкая страница, крупные действия и сохранение места чтения.
+[Результаты проверки и снимки](docs/book3-validation.md).
+Физическая приёмка Steam Deck и интеграция управления выполняются отдельно.
+
 Книга заданий в духе GTNH для большой сборки: Create и его расширения, Immersive Engineering,
 Mekanism, PneumaticCraft, Refined Storage, MineColonies, Botania, Ars Nouveau, Iron’s Spellbooks,
 Ad Astra, Cataclysm, Aether, Twilight Forest, Eternal Tales и десятки модов поменьше.

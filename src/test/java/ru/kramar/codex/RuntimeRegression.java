@@ -26,7 +26,26 @@ public final class RuntimeRegression {
         bundledBook();
         orderModes();
         familyDefaultsAndReferences();
-        System.out.println("Runtime regression: 10 сценариев пройдены");
+        readingInput();
+        ru.kramar.codex.client.LayoutRegression.run();
+        System.out.println("Runtime regression: 12 сценариев пройдены");
+    }
+
+    private static void readingInput() {
+        check(ru.kramar.codex.client.BookLayout.scroll(0, 500, -0.5, 28) == 14, "Плавная прокрутка трекпадом");
+        check(ru.kramar.codex.client.BookLayout.scroll(100, 500, 100, 28) == 0, "Прокрутка ограничена началом");
+        check(ru.kramar.codex.client.BookLayout.scroll(100, 500, -100, 28) == 500, "Прокрутка ограничена концом");
+        check(ru.kramar.codex.client.BookLayout.scrollAt(-100, 40, 200, 500) == 0, "Перетаскивание выше полосы");
+        check(ru.kramar.codex.client.BookLayout.scrollAt(240, 40, 200, 500) == 500, "Перетаскивание до последней строки");
+        check(ru.kramar.codex.client.BookLayout.scrollAt(140, 40, 200, 500) == 250, "Середина полосы");
+        check(ru.kramar.codex.client.BookLayout.nearest(new int[][]{{100,100},{106,100}}, new int[]{18,18}, 100,100) == 0, "Точный клик по близким узлам выбирает видимый центр");
+        check(ru.kramar.codex.client.BookLayout.nearest(new int[][]{{100,100},{106,100}}, new int[]{18,18}, 106,100) == 1, "Соседний узел тоже доступен");
+        ru.kramar.codex.client.BookKeys.clear();
+        check(ru.kramar.codex.client.BookKeys.accept(256), "Первый Escape выполняется");
+        check(!ru.kramar.codex.client.BookKeys.accept(256), "Удержание не закрывает следующий уровень");
+        ru.kramar.codex.client.BookKeys.release(256);
+        check(ru.kramar.codex.client.BookKeys.accept(256), "Следующий Escape после отпускания выполняется");
+        ru.kramar.codex.client.BookKeys.clear();
     }
 
     private static void familyDefaultsAndReferences() throws Exception {
